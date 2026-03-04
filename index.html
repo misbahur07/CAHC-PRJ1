@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>India Trip Planner | The Journey Begins</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
+        integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- MODAL -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <div class="modal-body">
+                <img id="m-img" src="" class="modal-img"
+                    onerror="this.src='https://images.unsplash.com/photo-1594322436404-5a0526db4d13?w=500'">
+                <div class="modal-info">
+                    <h2 id="m-title" class="modal-title">Attraction Name</h2>
+                    <span id="m-type" class="modal-tag">Historical</span>
+                    <p id="m-desc" class="modal-desc">Description goes here.</p>
+                    <div class="modal-detail-row">
+                        <span>🕒 Visiting Hours</span>
+                        <strong id="m-hours">9:00 AM - 5:00 PM</strong>
+                    </div>
+                    <div class="modal-detail-row">
+                        <span>🎫 Entry Fee</span>
+                        <strong id="m-fee">₹50</strong>
+                    </div>
+                    <div class="modal-detail-row">
+                        <span>✨ Best Time</span>
+                        <strong id="m-best">Morning</strong>
+                    </div>
+
+                    <button id="m-nav-btn" class="nav-btn" style="align-self: flex-start; margin-top: 20px;">
+                        📍 Get Directions on Google Maps
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 1: HERO -->
+    <section id="hero">
+        <h1>Discover India</h1>
+        <p>Plan your perfect journey from Kashmir to Kanyakumari.</p>
+        <a href="#planner" class="btn">Start Planning</a>
+        <div class="scroll-down">↓ Scroll to Begin</div>
+    </section>
+
+    <!-- SECTION 2: WIZARD -->
+    <section id="planner">
+        
+        <div class="wizard-container">
+            <!-- Step 1: Location -->
+            <div class="wizard-step active" id="step1">
+                <h2 class="wizard-title">Where to?</h2>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>Starting Point</label>
+                        <div class="compact-group">
+                            <select id="sourceState" onchange="filterCities('sourceState', 'source')"
+                                style="flex:1; background:#f0f4ff; border-color:#d0d9ff;">
+                                <option value="" disabled selected>Select State</option>
+                            </select>
+                            <select id="source" style="flex:2;">
+                                <option value="" disabled selected>Select City</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Destination</label>
+                        <div class="compact-group">
+                            <select id="destState" onchange="filterCities('destState', 'destination')"
+                                style="flex:1; background:#f0f4ff; border-color:#d0d9ff;">
+                                <option value="" disabled selected>Select State</option>
+                            </select>
+                            <select id="destination" style="flex:2;">
+                                <option value="" disabled selected>Select City</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn" onclick="nextStep(2)">Next: Details →</button>
+            </div>
+
+            <!-- Step 2: Details -->
+            <div class="wizard-step" id="step2">
+                <h2 class="wizard-title">Travel Details</h2>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>Your Budget (Total ₹)</label>
+                        <input type="number" id="budget" placeholder="e.g. 25000">
+                    </div>
+                    <div class="input-group">
+                        <label>Travelers</label>
+                        <input type="number" id="travelers" value="2" min="1">
+                    </div>
+                    <div class="input-group">
+                        <label>Duration (Days)</label>
+                        <input type="number" id="days" value="3" min="1">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <button class="btn" style="background: #999;" onclick="nextStep(1)">← Back</button>
+                    <button class="btn" onclick="planTrip()">Reveal My Trip ✨</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- SECTION 3: RESULT VIEW (Map + Itinerary) -->
+    <section id="result-view" class="hidden-section">
+        <h2 class="wizard-title" style="margin-bottom: 30px;">Your Journey Map</h2>
+
+        <div class="grid-layout">
+            <!-- Left: Map -->
+            <div class="map-card">
+                <div class="map-header">
+                    <div class="map-actions">
+                        <div class="trip-stat">Route: <strong id="map-route">Delhi → Goa</strong></div>
+                        <div class="trip-stat">Dist: <strong id="map-dist">0 km</strong></div>
+                        <button id="header-pdf-btn" class="nav-btn" style="background-color: #dc3545; display:none;"
+                            onclick="generatePDF()">
+                            📄 PDF
+                        </button>
+                    </div>
+                    <button class="nav-btn" onclick="openGoogleMapsRoute()">
+                        🚗 Navigate Route
+                    </button>
+                </div>
+                <div id="map"></div>
+            </div>
+
+            <!-- Right: Itinerary List -->
+            <div class="itinerary-panel">
+                <h3 style="margin-bottom: 20px; color: var(--accent);">Top Attractions</h3>
+                <div id="itinerary-container">
+                    <!-- Cards injected here -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: PACKAGES -->
+    <section id="packages-section" class="hidden-section">
+        <div style="max-width: 1200px; width: 100%;">
+            <h2 class="wizard-title" style="text-align: center;">Recommended Packages</h2>
+            <p style="text-align: center; margin-bottom: 30px;">Curated based on your budget of <strong
+                    id="disp-budget">₹0</strong></p>
+
+            <div class="cards-container" id="packages-grid">
+                <!-- Cards injected here -->
+            </div>
+
+            <!-- FINANCIAL SUMMARY -->
+            <div id="financial-summary">
+                <h3 style="text-align: center; color: var(--accent);">💰 Trip Financial Summary</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">Selected Package</div>
+                        <div id="sum-pkg" class="summary-val" style="font-size: 1.1rem;">-</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Total Cost</div>
+                        <div id="sum-total" class="summary-val">-</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Cost Per Person</div>
+                        <div id="sum-pax" class="summary-val" style="color: #d32f2f;">-</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Remaining Budget</div>
+                        <div id="sum-rem" class="summary-val" style="color: #388e3c;">-</div>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <div style="margin-top: 50px; text-align: center;">
+                <button class="btn" onclick="location.reload()">Plan Another Trip</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: REVIEWS & YOUTUBE SUGGESTIONS -->
+    <section id="reviews-section" class="hidden-section"
+        style="display:none; flex-direction:column; align-items:center;">
+        <div class="reviews-wrapper">
+            <!-- YouTube Suggestions -->
+            <h2 class="section-title">🎬 YouTube Travel Guides</h2>
+            <p class="section-subtitle" id="yt-subtitle">Top travel videos for your destination</p>
+            <div class="yt-cards" id="yt-cards-container"></div>
+
+            <!-- Google Ratings -->
+            <h2 class="section-title" style="margin-top:10px;">⭐ Attraction Ratings &amp; Reviews</h2>
+            <p class="section-subtitle">Google-style ratings and traveller reviews</p>
+            <div class="reviews-grid" id="reviews-grid-container"></div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer id="site-footer">
+        <div class="footer-inner">
+
+            <!-- Brand Column -->
+            <div class="footer-col footer-brand">
+                <div class="footer-logo">🇮🇳 India Trip Planner</div>
+                <p class="footer-tagline">From Kashmir to Kanyakumari —<br>your perfect journey starts here.</p>
+                <div class="footer-socials">
+                    <a href="#hero" class="footer-social-btn" title="Back to Top">🏠</a>
+                    <a href="#planner" class="footer-social-btn" title="Plan a Trip">🗺️</a>
+                    <a href="#packages-section" class="footer-social-btn" title="Packages">📦</a>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="footer-col">
+                <h4 class="footer-heading">Quick Links</h4>
+                <ul class="footer-links">
+                    <li><a href="#hero">🏠 Home</a></li>
+                    <li><a href="#planner">✈️ Plan a Trip</a></li>
+                    <li><a href="#packages-section">📦 Packages</a></li>
+                    <li><a href="#reviews-section">⭐ Reviews</a></li>
+                </ul>
+            </div>
+
+            <!-- Destinations -->
+            <div class="footer-col">
+                <h4 class="footer-heading">Popular Destinations</h4>
+                <ul class="footer-links">
+                    <li><a href="#planner">🕌 Delhi</a></li>
+                    <li><a href="#planner">🏖️ Goa</a></li>
+                    <li><a href="#planner">🏔️ Manali</a></li>
+                    <li><a href="#planner">🕍 Jaipur</a></li>
+                    <li><a href="#planner">🌴 Kerala</a></li>
+                </ul>
+            </div>
+
+            <!-- Project Info -->
+            <div class="footer-col">
+                <h4 class="footer-heading">About the Project</h4>
+                <p class="footer-about">
+                    A Smart Trip Planner with Personalized Itinerary &amp; Budget Management — built as a BCA Final Year
+                    Major Project.
+                </p>
+                <div class="footer-badge">🎓 BCA Final Year Project</div>
+                <div class="footer-badge" style="margin-top:8px;">📅 Academic Year 2025–26</div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="footer-bottom">
+            <span>© 2026 India Trip Planner Project. All rights reserved.</span>
+            <span class="footer-divider">|</span>
+            <span>Built with ❤️ for the love of travel &amp; technology</span>
+        </div>
+    </footer>
+
+    <!-- ===== ADMIN: FLOATING BUTTON ===== -->
+    <button id="admin-fab" onclick="openAdminLogin()">
+        🔐 Admin
+    </button>
+
+    <!-- ===== ADMIN: LOGIN MODAL ===== -->
+    <div id="admin-login-modal">
+        <div class="admin-login-box">
+            <div style="font-size:2.5rem; margin-bottom:14px;">🛡️</div>
+            <h2>Admin Access</h2>
+            <p>Enter the admin password to continue</p>
+            <input type="password" id="admin-pwd-input" placeholder="••••••••"
+                onkeydown="if(event.key==='Enter') adminLogin()">
+            <div id="admin-login-error">❌ Incorrect password. Try again.</div>
+            <button class="admin-login-btn" onclick="adminLogin()">Unlock Panel</button>
+            <button class="admin-login-cancel" onclick="closeAdminLogin()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN: DASHBOARD PANEL ===== -->
+    <div id="admin-panel">
+
+        <!-- Sidebar -->
+        <div class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <h2>⚙️ Admin Panel</h2>
+                <p>India Trip Planner</p>
+            </div>
+            <nav class="admin-nav">
+                <div class="admin-nav-item active" onclick="switchAdminTab('dashboard')">
+                    <span class="nav-icon">📊</span> Dashboard
+                </div>
+                <div class="admin-nav-item" onclick="switchAdminTab('destinations')">
+                    <span class="nav-icon">🗺️</span> Destinations
+                </div>
+                <div class="admin-nav-item" onclick="switchAdminTab('attractions')">
+                    <span class="nav-icon">🏛️</span> Attractions
+                </div>
+                <div class="admin-nav-item" onclick="switchAdminTab('transport')">
+                    <span class="nav-icon">🚌</span> Transport Rates
+                </div>
+                <div class="admin-nav-item" onclick="switchAdminTab('hotels')">
+                    <span class="nav-icon">🏨</span> Hotel Rates
+                </div>
+                <div class="admin-nav-item" onclick="switchAdminTab('logs')">
+                    <span class="nav-icon">📋</span> Trip Logs
+                </div>
+            </nav>
+            <button class="admin-logout-btn" onclick="adminLogout()">🔒 Logout</button>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="admin-main">
+
+            <!-- ── Back to App Bar ── -->
+            <div class="admin-topbar">
+                <button class="admin-back-btn" onclick="adminLogout()">
+                    ← Back to App
+                </button>
+                <span class="admin-topbar-title">India Trip Planner — Admin</span>
+            </div>
+
+            <!-- ── TAB: Dashboard ── -->
+            <div id="admin-tab-dashboard" class="admin-page active">
+                <div class="admin-page-title">Dashboard</div>
+                <div class="admin-page-subtitle">Overview of your India Trip Planner application</div>
+                <div class="admin-stats-grid">
+                    <div class="admin-stat-card" style="--clr:#FF9933;">
+                        <div class="admin-stat-icon">🗺️</div>
+                        <div class="admin-stat-value" id="stat-cities">0</div>
+                        <div class="admin-stat-label">Total Destinations</div>
+                    </div>
+                    <div class="admin-stat-card" style="--clr:#138808;">
+                        <div class="admin-stat-icon">🏛️</div>
+                        <div class="admin-stat-value" id="stat-attractions">0</div>
+                        <div class="admin-stat-label">Total Attractions</div>
+                    </div>
+                    <div class="admin-stat-card" style="--clr:#000080;">
+                        <div class="admin-stat-icon">🚌</div>
+                        <div class="admin-stat-value" id="stat-transport">0</div>
+                        <div class="admin-stat-label">Transport Modes</div>
+                    </div>
+                    <div class="admin-stat-card" style="--clr:#6f42c1;">
+                        <div class="admin-stat-icon">🏨</div>
+                        <div class="admin-stat-value" id="stat-hotels">0</div>
+                        <div class="admin-stat-label">Hotel Tiers</div>
+                    </div>
+                    <div class="admin-stat-card" style="--clr:#dc3545;">
+                        <div class="admin-stat-icon">📋</div>
+                        <div class="admin-stat-value" id="stat-logs">0</div>
+                        <div class="admin-stat-label">Trips Planned</div>
+                    </div>
+                </div>
+                <div class="admin-table-wrap">
+                    <div class="admin-table-header">
+                        <h3>📌 Quick Start Guide</h3>
+                    </div>
+                    <div style="padding:22px; color:#555; font-size:0.9rem; line-height:1.9;">
+                        <b>🗺️ Destinations</b> — Add or remove cities from the trip planner dropdown.<br>
+                        <b>🏛️ Attractions</b> — Manage sightseeing spots for each destination.<br>
+                        <b>🚌 Transport Rates</b> — Adjust cost-per-km and speed for each travel mode.<br>
+                        <b>🏨 Hotel Rates</b> — Update nightly rates for each hotel tier.<br>
+                        <b>📋 Trip Logs</b> — View all trips planned by users (stored locally).<br><br>
+                        <span style="color:#888;">💡 Default admin password: <b>admin123</b></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TAB: Destinations ── -->
+            <div id="admin-tab-destinations" class="admin-page">
+                <div class="admin-page-title">Destinations</div>
+                <div class="admin-page-subtitle">Manage cities available in the trip planner</div>
+                <div class="admin-table-wrap">
+                    <div class="admin-table-header">
+                        <h3>All Destinations</h3>
+                        <button class="btn-add-new" onclick="toggleForm('dest-form')">➕ Add City</button>
+                    </div>
+                    <!-- Add City Form -->
+                    <div class="admin-inline-form" id="dest-form">
+                        <h4>➕ Add New Destination</h4>
+                        <div class="admin-form-grid">
+                            <div>
+                                <label>City Name *</label>
+                                <input type="text" id="f-city-name" placeholder="e.g. Shimla">
+                            </div>
+                            <div>
+                                <label>State *</label>
+                                <input type="text" id="f-city-state" placeholder="e.g. Himachal Pradesh">
+                            </div>
+                            <div>
+                                <label>Latitude *</label>
+                                <input type="number" id="f-city-lat" placeholder="e.g. 31.1048" step="0.0001">
+                            </div>
+                            <div>
+                                <label>Longitude *</label>
+                                <input type="number" id="f-city-lng" placeholder="e.g. 77.1734" step="0.0001">
+                            </div>
+                            <div>
+                                <label>Type / Vibe</label>
+                                <input type="text" id="f-city-type" placeholder="e.g. Hills & Adventure">
+                            </div>
+                        </div>
+                        <div class="admin-form-actions">
+                            <button class="btn-save-form" onclick="adminAddCity()">✅ Save City</button>
+                            <button class="btn-cancel-form" onclick="toggleForm('dest-form')">Cancel</button>
+                        </div>
+                    </div>
+                    <table class="admin-table" id="dest-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>City</th>
+                                <th>State</th>
+                                <th>Type</th>
+                                <th>Coordinates</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dest-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── TAB: Attractions ── -->
+            <div id="admin-tab-attractions" class="admin-page">
+                <div class="admin-page-title">Attractions</div>
+                <div class="admin-page-subtitle">Manage sightseeing spots per destination</div>
+
+                <div class="admin-filter-bar">
+                    <label>Select City:</label>
+                    <select id="attr-city-filter" onchange="renderAttrAdmin()">
+                        <option value="">-- Choose a City --</option>
+                    </select>
+                    <button class="btn-add-new" onclick="toggleForm('attr-form')">➕ Add Attraction</button>
+                </div>
+
+                <!-- Add Attraction Form -->
+                <div class="admin-inline-form" id="attr-form">
+                    <h4>➕ Add New Attraction</h4>
+                    <div class="admin-form-grid">
+                        <div>
+                            <label>Name *</label>
+                            <input type="text" id="f-attr-name" placeholder="e.g. Rock Garden">
+                        </div>
+                        <div>
+                            <label>Type</label>
+                            <input type="text" id="f-attr-type" placeholder="e.g. Garden">
+                        </div>
+                        <div>
+                            <label>Hours</label>
+                            <input type="text" id="f-attr-hours" placeholder="e.g. 9:00 AM - 6:00 PM">
+                        </div>
+                        <div>
+                            <label>Entry Fee</label>
+                            <input type="text" id="f-attr-fee" placeholder="e.g. ₹20 or Free">
+                        </div>
+                        <div>
+                            <label>Latitude</label>
+                            <input type="number" id="f-attr-lat" placeholder="e.g. 30.7546" step="0.0001">
+                        </div>
+                        <div>
+                            <label>Longitude</label>
+                            <input type="number" id="f-attr-lng" placeholder="e.g. 76.8009" step="0.0001">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label>Image URL</label>
+                            <input type="url" id="f-attr-img" placeholder="https://images.unsplash.com/...">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label>Description</label>
+                            <input type="text" id="f-attr-desc" placeholder="Short description of the place">
+                        </div>
+                    </div>
+                    <div class="admin-form-actions">
+                        <button class="btn-save-form" onclick="adminAddAttraction()">✅ Save Attraction</button>
+                        <button class="btn-cancel-form" onclick="toggleForm('attr-form')">Cancel</button>
+                    </div>
+                </div>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Hours</th>
+                                <th>Fee</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attr-tbody">
+                            <tr>
+                                <td colspan="6" style="text-align:center;color:#bbb;padding:30px;">Select a city to see
+                                    its attractions</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── TAB: Transport Rates ── -->
+            <div id="admin-tab-transport" class="admin-page">
+                <div class="admin-page-title">Transport Rates</div>
+                <div class="admin-page-subtitle">Adjust cost-per-km and travel speed for each mode</div>
+                <div class="admin-table-wrap">
+                    <div class="admin-table-header">
+                        <h3>All Transport Modes</h3>
+                    </div>
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mode</th>
+                                <th>Type</th>
+                                <th>Rate (₹/km)</th>
+                                <th>Speed (km/h)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transport-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── TAB: Hotel Rates ── -->
+            <div id="admin-tab-hotels" class="admin-page">
+                <div class="admin-page-title">Hotel Rates</div>
+                <div class="admin-page-subtitle">Update nightly cost per room for each accommodation tier</div>
+                <div class="admin-table-wrap">
+                    <div class="admin-table-header">
+                        <h3>Accommodation Tiers</h3>
+                    </div>
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Hotel Tier</th>
+                                <th>Rate per Night (₹/room)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hotel-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── TAB: Trip Logs ── -->
+            <div id="admin-tab-logs" class="admin-page">
+                <div class="admin-page-title">Trip Logs</div>
+                <div class="admin-page-subtitle">All trips planned through the application</div>
+                <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+                    <button class="btn-del admin-action-btn" style="font-size:0.82rem;padding:8px 16px;"
+                        onclick="clearTripLogs()">🗑️ Clear All Logs</button>
+                </div>
+                <div id="trip-logs-container"></div>
+            </div>
+
+        </div><!-- /.admin-main -->
+    </div><!-- /#admin-panel -->
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+
+    <script>
+        // --- DATA WITH STATES ---
+        const cities = [
+            // North
+            { name: "Delhi", state: "Delhi", lat: 28.6139, lng: 77.2090, type: "History & Food" },
+            { name: "Agra", state: "Uttar Pradesh", lat: 27.1767, lng: 78.0081, type: "Monuments" },
+            { name: "Varanasi", state: "Uttar Pradesh", lat: 25.3176, lng: 82.9739, type: "Spiritual" },
+            { name: "Jaipur", state: "Rajasthan", lat: 26.9124, lng: 75.7873, type: "Forts & Palaces" },
+            { name: "Udaipur", state: "Rajasthan", lat: 24.5854, lng: 73.7125, type: "Lakes & Luxury" },
+            { name: "Manali", state: "Himachal Pradesh", lat: 32.2432, lng: 77.1892, type: "Mountains & Snow" },
+            { name: "Ladakh (Leh)", state: "Ladakh", lat: 34.1526, lng: 77.5770, type: "Adventure" },
+
+            // West
+            { name: "Mumbai", state: "Maharashtra", lat: 19.0760, lng: 72.8777, type: "City & Sea" },
+            { name: "Pune", state: "Maharashtra", lat: 18.5204, lng: 73.8567, type: "Culture & Hills" },
+            { name: "Goa", state: "Goa", lat: 15.2993, lng: 74.1240, type: "Beaches & Party" },
+
+            // South
+            { name: "Bangalore", state: "Karnataka", lat: 12.9716, lng: 77.5946, type: "Gardens & Tech" },
+            { name: "Mysore", state: "Karnataka", lat: 12.2958, lng: 76.6394, type: "Palaces" },
+            { name: "Chennai", state: "Tamil Nadu", lat: 13.0827, lng: 80.2707, type: "Culture & Temples" },
+            { name: "Vellore", state: "Tamil Nadu", lat: 12.9165, lng: 79.1325, type: "Forts & Medical" },
+            { name: "Salem", state: "Tamil Nadu", lat: 11.6643, lng: 78.1460, type: "Hills & Dams" },
+            { name: "Tirupur", state: "Tamil Nadu", lat: 11.1085, lng: 77.3411, type: "Textiles & Temples" },
+            { name: "Madurai", state: "Tamil Nadu", lat: 9.9252, lng: 78.1198, type: "Temples" },
+            { name: "Coimbatore", state: "Tamil Nadu", lat: 11.0168, lng: 76.9558, type: "Nature & Industry" },
+            { name: "Kerala (Kochi)", state: "Kerala", lat: 9.9312, lng: 76.2673, type: "Nature & Backwaters" },
+            { name: "Hyderabad", state: "Telangana", lat: 17.3850, lng: 78.4867, type: "Food & Heritage" },
+
+            // East
+            { name: "Kolkata", state: "West Bengal", lat: 22.5726, lng: 88.3639, type: "History & Art" }
+        ];
+
+        // Fallback Category Images
+        const catImages = {
+            "Fort": "https://images.unsplash.com/photo-1590429408428-1b6330084347?w=500",
+            "Temple": "https://images.unsplash.com/photo-1591152062597-9e32488344dc?w=500",
+            "Nature": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500",
+            "Dam": "https://images.unsplash.com/photo-1579413242200-a4d656094b87?w=500",
+            "Viewpoint": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500",
+            "Market": "https://images.unsplash.com/photo-1473163928189-364b2c4e1135?w=500"
+        };
+
+        const attractions = {
+            "Delhi": [
+                { name: "Red Fort", lat: 28.6562, lng: 77.2410, type: "Fort", hours: "9:30 AM - 4:30 PM", fee: "₹35", img: "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=500", desc: "A historic fort in the city of Delhi." },
+                { name: "India Gate", lat: 28.6129, lng: 77.2295, type: "Monument", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1594910245455-d4c0628e4697?w=500", desc: "A war memorial located astride the Rajpath." },
+                { name: "Qutub Minar", lat: 28.5244, lng: 77.1855, type: "Tower", hours: "7:00 AM - 5:00 PM", fee: "₹30", img: "https://images.unsplash.com/photo-1545231499-52d3c9043236?w=500", desc: "A minaret and 'victory tower' in the Qutb complex." }
+            ],
+            "Mumbai": [
+                { name: "Gateway of India", lat: 18.9220, lng: 72.8347, type: "Monument", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1566552881560-0be862a7c445?w=500", desc: "An arch-monument built in the 20th century." },
+                { name: "Marine Drive", lat: 18.9440, lng: 72.8230, type: "Promenade", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=500", desc: "A 3.6-kilometre-long Boulevard in South Mumbai." },
+                { name: "Elephanta Caves", lat: 18.9633, lng: 72.9315, type: "Caves", hours: "9:00 AM - 5:30 PM", fee: "₹40", img: "https://images.unsplash.com/photo-1620205252033-049887719602?w=500", desc: "Medieval cave temples dedicated to Shiva." },
+                { name: "Chhatrapati Shivaji Terminus", lat: 18.9400, lng: 72.8353, type: "Heritage", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1570183181827-0cfd4665476a?w=500", desc: "Historic railway terminus and UNESCO World Heritage Site." }
+            ],
+            "Goa": [
+                { name: "Baga Beach", lat: 15.5553, lng: 73.7517, type: "Beach", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=500", desc: "Famous for water sports and nightlife." },
+                { name: "Basilica of Bom Jesus", lat: 15.5009, lng: 73.9116, type: "Church", hours: "9:00 AM - 6:30 PM", fee: "Free", img: "https://images.unsplash.com/photo-1587974928442-77dc3207bc2e?w=500", desc: "UNESCO World Heritage Site holding remains of St. Francis Xavier." },
+                { name: "Dudhsagar Falls", lat: 15.3144, lng: 74.3143, type: "Nature", hours: "9:00 AM - 6:00 PM", fee: "₹50", img: "https://images.unsplash.com/photo-1544837586-9d6fa2277d5b?w=500", desc: "Four-tiered waterfall on the Mandovi River." }
+            ],
+            "Jaipur": [
+                { name: "Hawa Mahal", lat: 26.9239, lng: 75.8267, type: "Palace", hours: "9:00 AM - 4:30 PM", fee: "₹50", img: "https://images.unsplash.com/photo-1477587458883-47145ed94245?w=500", desc: "Palace of Winds, built of red and pink sandstone." },
+                { name: "Amber Fort", lat: 26.9855, lng: 75.8513, type: "Fort", hours: "8:00 AM - 5:30 PM", fee: "₹100", img: "https://images.unsplash.com/photo-1599661046289-e3189781280a?w=500", desc: "Majestic fort located high on a hill." },
+                { name: "City Palace", lat: 26.9258, lng: 75.8237, type: "Palace", hours: "9:30 AM - 5:00 PM", fee: "₹200", img: "https://images.unsplash.com/photo-1600609842388-3e4b09ec0ef0?w=500", desc: "A palace complex including Chandra Mahal and Mubarak Mahal." }
+            ],
+            "Agra": [
+                { name: "Taj Mahal", lat: 27.1751, lng: 78.0421, type: "Monument", hours: "6:00 AM - 6:30 PM", fee: "₹50", img: "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=500", desc: "An ivory-white marble mausoleum on the Yamuna river bank." },
+                { name: "Agra Fort", lat: 27.1795, lng: 78.0211, type: "Fort", hours: "6:00 AM - 6:00 PM", fee: "₹35", img: "https://images.unsplash.com/photo-1598324789736-4861f89564a0?w=500", desc: "A historical fort in the city of Agra." }
+            ],
+            // NEW CITIES
+            "Vellore": [
+                { name: "Vellore Fort", lat: 12.9204, lng: 79.1325, type: "Fort", hours: "8:00 AM - 6:00 PM", fee: "₹25", img: catImages["Fort"], desc: "16th-century fort with grand ramparts and a moat, housing a temple, mosque, and church." },
+                { name: "Sripuram Golden Temple", lat: 12.8733, lng: 79.0884, type: "Temple", hours: "4:00 AM - 8:00 PM", fee: "Free", img: catImages["Temple"], desc: "A spiritual park situated at the foot of a small range of green hills, coated in gold foil." },
+                { name: "Jalakandeswarar Temple", lat: 12.9220, lng: 79.1350, type: "Temple", hours: "6:30 AM - 8:30 PM", fee: "Free", img: catImages["Temple"], desc: "A temple dedicated to Lord Shiva which is located in the Vellore Fort." }
+            ],
+            "Salem": [
+                { name: "Yercaud Hills", lat: 11.7753, lng: 78.2093, type: "Nature", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1627885012582-7d88ca2982d6?w=500", desc: "A hill station in Salem District, in Tamil Nadu, India. Nestled in the Shevaroys." },
+                { name: "Mettur Dam", lat: 11.7997, lng: 77.8080, type: "Dam", hours: "9:00 AM - 5:00 PM", fee: "Free", img: catImages["Dam"], desc: "One of the largest dams in India built across the river Kaveri." },
+                { name: "Kottai Mariamman Temple", lat: 11.6500, lng: 78.1500, type: "Temple", hours: "6:00 AM - 9:00 PM", fee: "Free", img: catImages["Temple"], desc: "The oldest temple in Salem city." }
+            ],
+            "Tirupur": [
+                { name: "Avinashiappar Temple", lat: 11.1960, lng: 77.2687, type: "Temple", hours: "5:00 AM - 8:00 PM", fee: "Free", img: catImages["Temple"], desc: "A Hindu temple dedicated to Shiva located in Avinashi, Tirupur." },
+                { name: "Thirumoorthy Dam", lat: 10.4688, lng: 77.1646, type: "Dam", hours: "9:00 AM - 5:00 PM", fee: "Free", img: catImages["Dam"], desc: "A scenic dam offering commanding views of the Thirumoorthy Hills." }
+            ],
+            "Madurai": [
+                { name: "Meenakshi Amman Temple", lat: 9.9195, lng: 78.1193, type: "Temple", hours: "5:00 AM - 9:00 PM", fee: "Free", img: catImages["Temple"], desc: "A historic Hindu temple located on the southern bank of the Vaigai River." },
+                { name: "Thirumalai Nayak Palace", lat: 9.9155, lng: 78.1228, type: "Palace", hours: "9:00 AM - 5:00 PM", fee: "₹10", img: catImages["Fort"], desc: "A 17th-century palace erected in 1636 AD by King Thirumalai Nayak." }
+            ],
+            "Coimbatore": [
+                { name: "Marudhamalai Temple", lat: 11.0456, lng: 76.9208, type: "Temple", hours: "5:30 AM - 8:30 PM", fee: "Free", img: catImages["Temple"], desc: "Sample description" },
+                { name: "Adiyogi Shiva Statue", lat: 10.9723, lng: 76.7403, type: "Monument", hours: "8:00 AM - 8:00 PM", fee: "Free", img: "https://images.unsplash.com/photo-1616857970894-06758652613d?w=500", desc: "The bust of Adiyogi is 112 ft tall." },
+                { name: "Siruvani Waterfalls", lat: 10.9370, lng: 76.6890, type: "Nature", hours: "10:00 AM - 3:00 PM", fee: "₹50", img: catImages["Nature"], desc: "Famous for its sweet tasting water." }
+            ],
+            "Chennai": [
+                { name: "Marina Beach", lat: 13.0500, lng: 80.2824, type: "Beach", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1582536836437-53c8dbb5f935?w=500", desc: "India's longest natural urban beach." },
+                { name: "Kapaleeshwarar Temple", lat: 13.0335, lng: 80.2705, type: "Temple", hours: "5:00 AM - 9:00 PM", fee: "Free", img: catImages["Temple"], desc: "A temple of Shiva built in the 7th century CE." },
+                { name: "Fort St. George", lat: 13.0795, lng: 80.2872, type: "Fort", hours: "9:00 AM - 5:00 PM", fee: "₹5", img: catImages["Fort"], desc: "The first English fortress in India, founded in 1644." }
+            ],
+            "Bangalore": [
+                { name: "Lalbagh Botanical Garden", lat: 12.9507, lng: 77.5848, type: "Garden", hours: "6:00 AM - 6:00 PM", fee: "₹30", img: "https://images.unsplash.com/photo-1596020524945-3103328e3489?w=500", desc: "A botanical garden commissioned by Hyder Ali." },
+                { name: "Bangalore Palace", lat: 13.0006, lng: 77.5919, type: "Palace", hours: "10:00 AM - 5:30 PM", fee: "₹230", img: catImages["Fort"], desc: "Built in 1878, inspired by Windsor Castle." },
+                { name: "Cubbon Park", lat: 12.9757, lng: 77.5929, type: "Nature", hours: "6:00 AM - 6:00 PM", fee: "Free", img: catImages["Nature"], desc: "Landmark 'lung' area of the Bengaluru city." }
+            ],
+            "Mysore": [
+                { name: "Mysore Palace", lat: 12.3051, lng: 76.6551, type: "Palace", hours: "10:00 AM - 5:30 PM", fee: "₹70", img: "https://images.unsplash.com/photo-1590766940554-150247738b93?w=500", desc: "A historical palace and a royal residence." },
+                { name: "Chamundi Hill", lat: 12.2753, lng: 76.6702, type: "Temple", hours: "7:00 AM - 9:00 PM", fee: "Free", img: catImages["Temple"], desc: "Famous for the Chamundeshwari Temple." },
+                { name: "Brindavan Gardens", lat: 12.4230, lng: 76.5732, type: "Garden", hours: "6:00 AM - 8:00 PM", fee: "₹15", img: catImages["Nature"], desc: "Adjoining the Krishnarajasagara Dam." }
+            ],
+            "Kerala (Kochi)": [
+                { name: "Chinese Fishing Nets", lat: 9.9691, lng: 76.2428, type: "Heritage", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1596711586716-43b8be2f146a?w=500", desc: "Fixed land installations for fishing." },
+                { name: "Fort Kochi", lat: 9.9658, lng: 76.2421, type: "Heritage", hours: "24 Hours", fee: "Free", img: catImages["Fort"], desc: "A region known for its Dutch, Portuguese, and British colonial architecture." },
+                { name: "Mattancherry Palace", lat: 9.9582, lng: 76.2593, type: "Palace", hours: "10:00 AM - 5:00 PM", fee: "₹2", img: catImages["Fort"], desc: "Dutch Palace featuring Kerala murals." }
+            ],
+            "Hyderabad": [
+                { name: "Charminar", lat: 17.3616, lng: 78.4747, type: "Monument", hours: "9:30 AM - 5:30 PM", fee: "₹25", img: "https://images.unsplash.com/photo-1565440781745-c45479008544?w=500", desc: "A mosque and monument in Hyderabad, India." },
+                { name: "Golconda Fort", lat: 17.3850, lng: 78.4042, type: "Fort", hours: "9:00 AM - 5:30 PM", fee: "₹25", img: catImages["Fort"], desc: "A fortified citadel and an early capital city of the Qutb Shahi dynasty." },
+                { name: "Hussain Sagar", lat: 17.4239, lng: 78.4738, type: "Lake", hours: "8:00 AM - 10:00 PM", fee: "Free", img: catImages["Nature"], desc: "A heart-shaped lake built in 1563." }
+            ],
+            "Kolkata": [
+                { name: "Victoria Memorial", lat: 22.5448, lng: 88.3426, type: "Monument", hours: "10:00 AM - 5:00 PM", fee: "₹30", img: "https://images.unsplash.com/photo-1558431382-27e303142255?w=500", desc: "A clear white marble building dedicated to Queen Victoria." },
+                { name: "Howrah Bridge", lat: 22.5851, lng: 88.3468, type: "Bridge", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1550269395-5f532b2f63f2?w=500", desc: "A bridge with a suspended span over the Hooghly River." },
+                { name: "Dakshineswar Kali Temple", lat: 22.6568, lng: 88.3616, type: "Temple", hours: "6:00 AM - 8:30 PM", fee: "Free", img: catImages["Temple"], desc: "A Hindu navaratna temple." }
+            ],
+            "Varanasi": [
+                { name: "Kashi Vishwanath Temple", lat: 25.3109, lng: 83.0107, type: "Temple", hours: "3:00 AM - 11:00 PM", fee: "Free", img: "https://images.unsplash.com/photo-1561361513-35bdcd07ac98?w=500", desc: "One of the most famous Hindu temples dedicated to Lord Shiva." },
+                { name: "Dashashwamedh Ghat", lat: 25.3054, lng: 83.0106, type: "Ghat", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1548013146-72479768bada?w=500", desc: "The main ghat in Varanasi on the Ganga River." },
+                { name: "Assi Ghat", lat: 25.2896, lng: 83.0039, type: "Ghat", hours: "24 Hours", fee: "Free", img: catImages["Nature"], desc: "The southernmost ghat in Varanasi." }
+            ],
+            "Udaipur": [
+                { name: "City Palace", lat: 24.5765, lng: 73.6835, type: "Palace", hours: "9:30 AM - 5:30 PM", fee: "₹300", img: "https://images.unsplash.com/photo-1595262334887-57354c46f059?w=500", desc: "A palace complex situated in the city of Udaipur." },
+                { name: "Lake Pichola", lat: 24.5713, lng: 73.6800, type: "Lake", hours: "9:00 AM - 6:00 PM", fee: "₹400", img: catImages["Nature"], desc: "An artificial fresh water lake, created in the year 1362." },
+                { name: "Jag Mandir", lat: 24.5676, lng: 73.6783, type: "Palace", hours: "10:00 AM - 6:00 PM", fee: "Free", img: catImages["Fort"], desc: "A palace built on an island in Lake Pichola." }
+            ],
+            "Manali": [
+                { name: "Solang Valley", lat: 32.3168, lng: 77.1627, type: "Nature", hours: "10:00 AM - 6:00 PM", fee: "Free", img: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=500", desc: "Known for summer and winter sport conditions." },
+                { name: "Hidimba Devi Temple", lat: 32.2483, lng: 77.1812, type: "Temple", hours: "8:00 AM - 6:00 PM", fee: "Free", img: catImages["Temple"], desc: "An ancient cave temple dedicated to Hidimbi Devi." },
+                { name: "Rohtang Pass", lat: 32.3716, lng: 77.2466, type: "Nature", hours: "6:00 AM - 5:00 PM", fee: "₹500", img: catImages["Viewpoint"], desc: "A high mountain pass on the eastern Pir Panjal Range." }
+            ],
+            "Ladakh (Leh)": [
+                { name: "Pangong Lake", lat: 33.722, lng: 78.530, type: "Lake", hours: "24 Hours", fee: "Free", img: "https://images.unsplash.com/photo-1563293863-7eb92eb96252?w=500", desc: "An endorheic lake in the Himalayas." },
+                { name: "Nubra Valley", lat: 34.693, lng: 77.567, type: "Valley", hours: "24 Hours", fee: "Free", img: catImages["Nature"], desc: "A tri-armed valley located to the north east of Ladakh valley." },
+                { name: "Shanti Stupa", lat: 34.170, lng: 77.575, type: "Monument", hours: "5:00 AM - 9:00 PM", fee: "Free", img: catImages["Temple"], desc: "A Buddhist white-domed stupa on a hilltop." }
+            ],
+            "Pune": [
+                { name: "Shaniwar Wada", lat: 18.5196, lng: 73.8554, type: "Fort", hours: "9:30 AM - 5:30 PM", fee: "₹25", img: "https://images.unsplash.com/photo-1605634691230-22c6bdd336b1?w=500", desc: "A historical fortification in the city of Pune." },
+                { name: "Aga Khan Palace", lat: 18.5524, lng: 73.9015, type: "Palace", hours: "9:00 AM - 5:30 PM", fee: "₹25", img: catImages["Fort"], desc: "Built by Sultan Muhammed Shah Aga Khan III in 1892." },
+                { name: "Sinhagad Fort", lat: 18.3663, lng: 73.7559, type: "Fort", hours: "5:00 AM - 6:00 PM", fee: "Free", img: catImages["Fort"], desc: "A hill fortress located at around 35 km southwest of Pune." }
+            ],
+            // Fallback
+            "default": [
+                { name: "City Center", offsetLat: 0.01, offsetLng: 0.01, type: "Landmark", hours: "24h", fee: "Free", img: catImages["Market"], desc: "The heart of the city." },
+                { name: "Local Temple", offsetLat: -0.01, offsetLng: -0.01, type: "Temple", hours: "6am - 8pm", fee: "Free", img: catImages["Temple"], desc: "A famous spiritual spot nearby." }
+            ]
+        };
+
+        const rates = {
+            transport: {
+                'Bike (Motorcycle)': { rate: 3, speed: 60, type: 'private', limitKm: 500 }, // Added limit logic potential
+                'Train (Sleeper)': { rate: 2, speed: 55, type: 'public' },
+                'Bus (Non-AC)': { rate: 3, speed: 45, type: 'public' },
+                'Bus (AC Volvo)': { rate: 5, speed: 50, type: 'public' },
+                'Train (AC 3 Tier)': { rate: 6, speed: 65, type: 'public' },
+                'Private Car': { rate: 12, speed: 70, type: 'private' },
+                'Flight': { rate: 16, speed: 600, type: 'public', base: 3000 }
+            },
+            hotel: {
+                'Backpacker Hostel': 800,
+                'Budget Hotel': 1500,
+                'Standard 3-Star': 3500,
+                'Luxury Resort': 9000
+            }
+        };
+
+        // --- STATE ---
+        let map = null;
+        let routeLine = null;
+        let markers = [];
+        let selectedPackage = null; // Store for PDF
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            populateStates();
+        });
+
+        function populateStates() {
+            // Extract Unique States
+            const states = [...new Set(cities.map(c => c.state))].sort();
+            const sSelect = document.getElementById('sourceState');
+            const dSelect = document.getElementById('destState');
+
+            states.forEach(state => {
+                sSelect.add(new Option(state, state));
+                dSelect.add(new Option(state, state));
+            });
+        }
+
+        function filterCities(stateElemId, cityElemId) {
+            const state = document.getElementById(stateElemId).value;
+            const citySelect = document.getElementById(cityElemId);
+
+            // Clear current options
+            citySelect.innerHTML = '<option value="" disabled selected>Select City</option>';
+
+            // Filter
+            const filtered = cities.filter(c => c.state === state).sort((a, b) => a.name.localeCompare(b.name));
+
+            filtered.forEach(c => {
+                citySelect.add(new Option(c.name, c.name));
+            });
+        }
+
+        function nextStep(stepNum) {
+            document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step${stepNum}`).classList.add('active');
+        }
+        // --- MODAL & LOGIC ---
+        function showDetails(cityName, attrIndex) {
+            const places = attractions[cityName] || attractions['default'];
+            const place = places[attrIndex];
+
+            // Use catImages fallback if explicit img is missing
+            let imgSrc = place.img;
+            if ((!imgSrc || imgSrc === "") && catImages[place.type]) imgSrc = catImages[place.type];
+            if (!imgSrc) imgSrc = catImages["Market"]; // Ultimate fallback
+
+            document.getElementById('m-img').src = imgSrc;
+            document.getElementById('m-title').innerText = place.name;
+            document.getElementById('m-type').innerText = place.type;
+            document.getElementById('m-desc').innerText = place.desc || `Explore the beautiful ${place.name} in ${cityName}.`;
+            document.getElementById('m-hours').innerText = place.hours || "9:00 AM - 5:00 PM";
+            document.getElementById('m-fee').innerText = place.fee || "Free";
+
+            // Set Navigation Button Action
+            const btn = document.getElementById('m-nav-btn');
+            if (btn) {
+                btn.onclick = () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + " " + cityName)}`, '_blank');
+            }
+
+            document.getElementById('detailModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').style.display = 'none';
+        }
+
+        window.onclick = function (event) {
+            if (event.target == document.getElementById('detailModal')) {
+                closeModal();
+            }
+        }
+
+        // --- CORE LOGIC ---
+        function planTrip() {
+            try {
+                const sName = document.getElementById('source').value;
+                const dName = document.getElementById('destination').value;
+                const inputBudget = document.getElementById('budget').value;
+                const budget = parseInt(inputBudget);
+                const travelers = parseInt(document.getElementById('travelers').value);
+                const days = parseInt(document.getElementById('days').value);
+
+                if (!sName || !dName || isNaN(budget) || inputBudget.trim() === "") {
+                    alert("Please fill in all details (Start, Destination, Budget) to start your journey!");
+                    return;
+                }
+
+                if (sName === dName) {
+                    alert("Start and Destination cannot be the same!");
+                    return;
+                }
+
+                // 1. Reveal Sections
+                const resultView = document.getElementById('result-view');
+                const pkgSec = document.getElementById('packages-section');
+
+                resultView.classList.remove('hidden-section');
+                resultView.style.display = 'block';
+                pkgSec.classList.remove('hidden-section');
+                pkgSec.style.display = 'block';
+
+                // 2. Init Map
+                if (!map) {
+                    map = L.map('map');
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: 'OpenStreetMap'
+                    }).addTo(map);
+                }
+                setTimeout(() => { map.invalidateSize(); }, 100);
+
+                // 3. Logic
+                const sCity = cities.find(c => c.name === sName);
+                const dCity = cities.find(c => c.name === dName);
+
+                if (!sCity) throw new Error(`Source city '${sName}' data not found.`);
+                if (!dCity) throw new Error(`Destination city '${dName}' data not found.`);
+
+                const dist = calculateDistance(sCity.lat, sCity.lng, dCity.lat, dCity.lng);
+
+                // Update Map & Overlay
+                updateMap(sCity, dCity);
+                document.getElementById('map-dist').innerText = `${dist} km`;
+                document.getElementById('map-route').innerText = `${sName} → ${dName}`;
+                document.getElementById('disp-budget').innerText = `₹${budget.toLocaleString()}`;
+
+                // Show PDF Button (Guide user to select package if clicked)
+                const pdfBtn = document.getElementById('header-pdf-btn');
+                if (pdfBtn) pdfBtn.style.display = 'inline-flex';
+
+                // 4. Generate & Render Packages
+                const options = calculateOptions(dist, travelers, days, budget);
+                renderPackages(options);
+
+                // 5. Generate List
+                renderAttractionList(dCity.name);
+
+                // 6. Reviews & YouTube Suggestions
+                renderReviewsSection(dCity.name);
+
+                // 7. Log trip to localStorage
+                logTrip({
+                    source: sName,
+                    destination: dName,
+                    days: days,
+                    travelers: travelers,
+                    budget: budget,
+                    dist: dist,
+                    timestamp: new Date().toISOString()
+                });
+
+                // 8. Scroll
+                resultView.scrollIntoView();
+            } catch (error) {
+                console.error(error);
+                alert("An error occurred: " + error.message);
+            }
+        }
+
+        function updateMap(s, d) {
+            if (routeLine) map.removeLayer(routeLine);
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            // Main City Markers
+            const m1 = L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>Start: ${s.name}</b>`);
+            const m2 = L.marker([d.lat, d.lng]).addTo(map).bindPopup(`<b>Dest: ${d.name}</b>`).openPopup();
+            markers.push(m1, m2);
+
+            // Route Line
+            const path = [[s.lat, s.lng], [d.lat, d.lng]];
+            routeLine = L.polyline(path, { color: '#FF9933', weight: 4, dashArray: '10, 10' }).addTo(map);
+
+            // PLOT ATTRACTIONS
+            const localAttractions = attractions[d.name] || attractions['default'];
+            localAttractions.forEach((attr, index) => {
+                let lat = attr.lat;
+                let lng = attr.lng;
+
+                // Smart Offset if lat/lng is missing
+                if (!lat) {
+                    const offset = 0.01 * (index + 1);
+                    lat = d.lat + offset;
+                    lng = d.lng + offset;
+                }
+
+                const circle = L.circleMarker([lat, lng], {
+                    color: '#138808',
+                    fillColor: '#b2ff59',
+                    fillOpacity: 1,
+                    radius: 8
+                }).addTo(map);
+
+                // Image Handling in popup
+                let popupImg = attr.img;
+                if (!popupImg) popupImg = catImages[attr.type] || catImages["Market"];
+
+                const popupContent = `
+                    <div style="text-align:center;">
+                        <img src="${popupImg}" class="popup-img" onclick="showDetails('${d.name}', ${index})" onerror="this.src='https://images.unsplash.com/photo-1594322436404-5a0526db4d13?w=500'">
+                        <div class="popup-title">${attr.name}</div>
+                        <div class="popup-meta">${attr.hours}</div>
+                        <button class="popup-btn" onclick="showDetails('${d.name}', ${index})">Show Details</button>
+                    </div>
+                `;
+                circle.bindPopup(popupContent);
+                markers.push(circle);
+            });
+
+            map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [50, 50] });
+        }
+
+        // --- FINANCIAL SUMMARY LOGIC ---
+        function selectPackage(transport, hotel, total, time, savings) {
+            const travelers = parseInt(document.getElementById('travelers').value);
+            const budget = parseInt(document.getElementById('budget').value);
+
+            const perPerson = Math.round(total / travelers);
+            const remaining = budget - total;
+
+            // Store for PDF
+            selectedPackage = { transport, hotel, total, time, savings, perPerson, remaining };
+
+            document.getElementById('sum-pkg').innerText = `${transport} + ${hotel}`;
+            document.getElementById('sum-total').innerText = `₹${Math.round(total).toLocaleString()}`;
+            document.getElementById('sum-pax').innerText = `₹${perPerson.toLocaleString()}`;
+            document.getElementById('sum-rem').innerText = `₹${remaining.toLocaleString()}`;
+
+            const summary = document.getElementById('financial-summary');
+            summary.style.display = 'block';
+
+            // Show Header PDF Button
+            const pdfBtn = document.getElementById('header-pdf-btn');
+            if (pdfBtn) {
+                pdfBtn.style.display = 'inline-flex';
+            }
+
+            summary.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function calculateOptions(dist, pax, days, budget) {
+            let opts = [];
+            for (let [tranName, tranData] of Object.entries(rates.transport)) {
+                for (let [hotName, hotRate] of Object.entries(rates.hotel)) {
+                    let tCost = 0;
+                    if (tranData.type === 'private') {
+                        const cars = Math.ceil(pax / 4);
+                        tCost = dist * tranData.rate * cars;
+                    } else {
+                        const base = tranData.base || 0;
+                        tCost = (dist * tranData.rate + base) * pax;
+                    }
+                    const rooms = Math.ceil(pax / 2);
+                    const hCost = hotRate * days * rooms;
+                    const total = tCost + hCost;
+
+                    if (total <= budget) {
+                        opts.push({
+                            transport: tranName,
+                            hotel: hotName,
+                            total: total,
+                            savings: budget - total,
+                            time: dist / tranData.speed
+                        });
+                    }
+                }
+            }
+            return opts.sort((a, b) => a.total - b.total);
+        }
+
+        function renderPackages(opts) {
+            const grid = document.getElementById('packages-grid');
+            grid.innerHTML = '';
+
+            if (opts.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 30px;"><h3>Budget too tight!</h3><p>Try increasing budget.</p></div>`;
+                return;
+            }
+
+            const saver = opts[0];
+            const fastest = [...opts].sort((a, b) => a.time - b.time)[0];
+            const premium = [...opts].sort((a, b) => b.total - a.total)[0];
+
+            saver.tag = 'Saver Choice'; saver.class = 'saver';
+            fastest.tag = 'Fastest Route'; (fastest.transport !== saver.transport) ? fastest.class = 'fastest' : null;
+            premium.tag = 'Premium Experience'; premium.class = 'premium';
+
+            const toShow = [saver, fastest, premium].filter((v, i, a) => a.findIndex(t => (t.transport === v.transport && t.hotel === v.hotel)) === i);
+
+            toShow.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = `package-card ${opt.class || ''}`;
+                card.innerHTML = `
+                    <div class="pkg-tag">${opt.tag || 'Recommended'}</div>
+                    <h3 style="color:var(--accent);">${opt.transport}</h3>
+                    <p style="color:#666; margin-bottom:15px;">+ ${opt.hotel}</p>
+                    <div style="font-size:1.4rem; font-weight:700;">₹${Math.round(opt.total).toLocaleString()}</div>
+                    <div style="font-size:0.9rem; color:#138808; margin-bottom:15px;">Saves ₹${Math.round(opt.savings).toLocaleString()}</div>
+                    <button class="select-btn" onclick="selectPackage('${opt.transport}', '${opt.hotel}', ${opt.total}, ${opt.time}, ${opt.savings})">Select Package</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderAttractionList(cityName) {
+            const container = document.getElementById('itinerary-container');
+            container.innerHTML = '';
+
+            const places = attractions[cityName] || attractions['default'];
+
+            places.forEach((place, index) => {
+                const item = document.createElement('div');
+                item.className = 'place-item';
+                item.onclick = () => showDetails(cityName, index);
+
+                // Fallback img for thumbs
+                let thumbSrc = place.img;
+                if (!thumbSrc) thumbSrc = catImages[place.type] || catImages["Market"];
+
+                item.innerHTML = `
+                    <img src="${thumbSrc}" class="place-thumb" onerror="this.src='https://images.unsplash.com/photo-1594322436404-5a0526db4d13?w=500'">
+                    <div class="place-info">
+                        <h4>${place.name}</h4>
+                        <div class="place-meta">${place.type} • ${place.hours}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function openGoogleMapsRoute() {
+            const sName = document.getElementById('source').value;
+            const dName = document.getElementById('destination').value;
+            if (sName && dName) {
+                window.open(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(sName)}&destination=${encodeURIComponent(dName)}&travelmode=driving`, '_blank');
+            }
+        }
+
+        // --- PDF GENERATION ---
+        function generatePDF() {
+            if (!selectedPackage) {
+                alert("Please scroll down and SELECT A PACKAGE first to generate your itinerary PDF!");
+                return;
+            }
+
+            const sName = document.getElementById('source').value;
+            const dName = document.getElementById('destination').value;
+            const travelers = document.getElementById('travelers').value;
+            const days = parseInt(document.getElementById('days').value);
+            const distText = document.getElementById('map-dist').innerText; // e.g., "1500 km"
+            const distVal = parseInt(distText);
+
+            // Find Destination Data for Context
+            const destCityData = cities.find(c => c.name === dName) || {};
+            const destType = destCityData.type || "General";
+
+            // Create a temporary container for PDF content
+            const element = document.createElement('div');
+            element.style.padding = '40px';
+            element.style.fontFamily = "'Poppins', sans-serif";
+            element.style.color = '#333';
+            element.style.background = '#fff';
+            element.style.maxWidth = '800px';
+            element.style.margin = '0 auto';
+
+            // Vehicle Specifics
+            let vehicle = selectedPackage.transport;
+            let vehicleIcon = "🚗";
+            if (vehicle.includes("Bike")) vehicleIcon = "🏍️";
+            if (vehicle.includes("Bus")) vehicleIcon = "🚌";
+            if (vehicle.includes("Train")) vehicleIcon = "🚆";
+            if (vehicle.includes("Flight")) vehicleIcon = "✈️";
+
+            // --- HEADER ---
+            let content = `
+                <div style="text-align:center; padding-bottom: 20px; border-bottom: 4px solid #FF9933; margin-bottom: 30px;">
+                    <h1 style="color:#000080; margin:0; font-size: 2.5rem; text-transform:uppercase; letter-spacing:2px;">Travel Roadmap</h1>
+                    <div style="font-size:1.2rem; color:#666; margin-top:5px;">${sName} ➝ ${dName}</div>
+                    <div style="font-size:1rem; color:#888; margin-top:5px;">Generated on: ${new Date().toLocaleDateString()}</div>
+                </div>
+            `;
+
+            // --- TRIP SUMMARY CARD ---
+            content += `
+                <div style="background: #f8f9fa; border-radius: 15px; padding: 25px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; border: 1px solid #eee; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+                    <div>
+                        <div style="color:#888; font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin-bottom:5px;">Journey Details</div>
+                        <h3 style="margin:0; font-size:1.5rem; color:#333;">${days} Days Trip</h3>
+                        <p style="margin:5px 0 0; color:#555;">${travelers} Travelers • ${distText}</p>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="color:#888; font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin-bottom:5px;">Travel Mode</div>
+                        <h3 style="margin:0; font-size:1.5rem; color:#FF9933;">${vehicleIcon} ${vehicle}</h3>
+                        <p style="margin:5px 0 0; color:#555;">Est. Travel Time: ${Math.round(selectedPackage.time)} hrs</p>
+                    </div>
+                </div>
+            `;
+
+            // --- VISUAL ROADMAP (Simulation) ---
+            let stops = [];
+            if (vehicle.includes("Flight")) {
+                stops = ["Airport Transfer", "Security Check", "Boarding", "In-Flight Meal", "Landing"];
+            } else if (vehicle.includes("Train")) {
+                stops = ["Station Arrival", "Platform Locator", "Chai Break @ Junction", "Scenic Route", "Arrival"];
+            } else {
+                stops = ["Highway Start", "Breakfast Halt", "Scenic Viewpoint", "Lunch Stop", "City Entry"];
+            }
+
+            content += `
+                <div style="margin-bottom: 40px;">
+                    <h3 style="color:#E65100; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px;">🛣️ Journey Roadmap</h3>
+                    <div style="position: relative; padding-left: 20px; border-left: 3px solid #ffcc80; margin-left: 10px;">
+                        <div style="position: absolute; width: 15px; height: 15px; background: #FF9933; border-radius: 50%; left: -9px; top: 0;"></div>
+                        <div style="margin-bottom: 20px; padding-left: 20px;">
+                            <strong style="color: #000080; font-size: 1.1rem;">Start: ${sName}</strong>
+                            <div style="color: #666; font-size: 0.9rem;">Departure Base</div>
+                        </div>
+                        
+                        ${stops.map(stop => `
+                            <div style="position: relative; margin-bottom: 20px; padding-left: 20px;">
+                                <div style="position: absolute; width: 10px; height: 10px; background: #ddd; border-radius: 50%; left: -6.5px; top: 5px;"></div>
+                                <span style="color: #444;">${stop}</span>
+                            </div>
+                        `).join('')}
+
+                        <div style="position: absolute; width: 15px; height: 15px; background: #138808; border-radius: 50%; left: -9px; bottom: 0;"></div>
+                        <div style="padding-left: 20px;">
+                            <strong style="color: #138808; font-size: 1.1rem;">End: ${dName}</strong>
+                            <div style="color: #666; font-size: 0.9rem;">Destination Reached</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // --- DESTINATION GUIDE ---
+            const cuisine = {
+                "North": "Butter Chicken, Naan, Chaat",
+                "South": "Dosa, Idli, Filter Coffee",
+                "West": "Vada Pav, Dhokla, Goan Curry",
+                "East": "Rosogolla, Fish Curry, Momos"
+            };
+            // Simple logic to guess region based on few known states (Mock logic for demo)
+            let regionFood = cuisine["North"];
+            if (["Karnataka", "Tamil Nadu", "Kerala", "Telangana", "Andhra Pradesh"].includes(destCityData.state)) regionFood = cuisine["South"];
+            if (["Maharashtra", "Goa", "Gujarat"].includes(destCityData.state)) regionFood = cuisine["West"];
+            if (["West Bengal", "Manipur", "Sikkim"].includes(destCityData.state)) regionFood = cuisine["East"];
+
+            content += `
+                <div style="margin-bottom: 30px; background: #fff3e0; padding: 20px; border-radius: 10px; border: 1px dashed #ffb74d;">
+                    <h3 style="margin-top: 0; color:#e65100; margin-bottom: 10px;">🌟 Destination Guide: ${dName}</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div>
+                            <strong>🍽️ Must Try Food:</strong><br>
+                            <span style="color: #555;">${regionFood}</span>
+                        </div>
+                        <div>
+                            <strong>🗣️ Local Vibe:</strong><br>
+                            <span style="color: #555;">${destCityData.type} specific culture.</span>
+                        </div>
+                         <div>
+                            <strong>🛍️ Souvenirs:</strong><br>
+                            <span style="color: #555;">Handicrafts, Local Textiles.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="html2pdf__page-break"></div>
+            `;
+
+            // --- FINANCIAL BREAKDOWN ---
+            content += `
+                <div style="margin-bottom: 30px;">
+                    <h3 style="color:#138808; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">💰 Financial Breakdown</h3>
+                    <table style="width:100%; border-collapse: collapse; font-size: 0.95rem;">
+                        <tr style="background-color: #f2f2f2;">
+                            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Category</th>
+                            <th style="padding: 10px; text-align: right; border: 1px solid #ddd;">Details</th>
+                            <th style="padding: 10px; text-align: right; border: 1px solid #ddd;">Cost</th>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd;">Transport</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${selectedPackage.transport}</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">Included</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd;">Accommodation</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">${selectedPackage.hotel} (${Math.ceil(travelers / 2)} Rooms x ${days} Days)</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">Included</td>
+                        </tr>
+                         <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd;"><strong>Total Estimated Cost</strong></td>
+                             <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">For ${travelers} Travelers</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd; color: #d32f2f; font-weight: bold;">₹${Math.round(selectedPackage.total).toLocaleString()}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd;">Per Person</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">-</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">₹${Math.round(selectedPackage.perPerson).toLocaleString()}</td>
+                        </tr>
+                         <tr>
+                            <td style="padding: 10px; border: 1px solid #ddd; color: #2e7d32;"><strong>Savings</strong></td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd;">Remaining Budget</td>
+                            <td style="padding: 10px; text-align: right; border: 1px solid #ddd; color: #2e7d32; font-weight: bold;">₹${Math.round(selectedPackage.remaining).toLocaleString()}</td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+
+            // --- SMART PACKING LIST ---
+            let packingItems = ["Identity Proofs (Aadhar/Voter ID)", "Phone Chargers & Power Bank", "First Aid Kit & Medicines", "Cash for Local Markets", "Water Bottle"];
+
+            // Contextual Items
+            if (destType.includes("Beach") || destType.includes("Party")) packingItems.push("Sunscreen & Sunglasses", "Swimwear & Towels", "Flip-flops/Sandals", "Hat/Cap");
+            if (destType.includes("Mountain") || destType.includes("Snow") || destType.includes("Hills")) packingItems.push("Warm Woolens/Jackets", "Thermals", "Sturdy Hiking Shoes", "Woolen Socks");
+            if (destType.includes("Temple") || destType.includes("Spiritual") || destType.includes("Culture")) packingItems.push("Modest Clothing (Covered Shoulders/Knees)", "Scarf/Shawl", "Easy-to-remove Sandals");
+            if (destType.includes("Nature") || destType.includes("Backwaters")) packingItems.push("Umbrella/Raincoat", "Mosquito Repellent", "Waterproof Shoes");
+
+            content += `
+                <div style="margin-bottom: 30px; background: #e3f2fd; padding: 20px; border-radius: 10px; border: 1px dashed #2196f3;">
+                    <h3 style="margin-top: 0; color:#1565c0; margin-bottom: 10px;">🎒 Smart Packing List for ${dName}</h3>
+                    <ul style="margin: 0; padding-left: 20px; columns: 2; -webkit-columns: 2;">
+                        ${packingItems.map(item => `<li style="margin-bottom: 5px; color: #444;">${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+
+            // --- TRAVEL TIPS ---
+            content += `
+                <div style="margin-bottom: 30px;">
+                     <h3 style="color:#e65100; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">💡 Pro Travel Tips</h3>
+                     <ul style="color: #555; line-height: 1.6;">
+                        <li><strong>Local Transport:</strong> Use official taxi stands or app-based cabs where available. Avoid touted rickshaws.</li>
+                        <li><strong>Food Safety:</strong> Drink bottled water and eat at busy, hygienic places.</li>
+                        <li><strong>Respect Culture:</strong> When visiting spiritual places like in ${dName}, dress modestly and respect local customs.</li>
+                        <li><strong>Emergency:</strong> Keep local emergency numbers handy. Dial 112 for general distress.</li>
+                     </ul>
+                </div>
+                <div class="html2pdf__page-break"></div>
+            `;
+
+
+            // --- ITINERARY ---
+            content += `<h2 style="color:#FF9933; border-left: 5px solid #138808; padding-left: 10px; margin-top: 20px;">🗓️ Day-wise Itinerary</h2>`;
+
+            const places = attractions[dName] || attractions['default'];
+            const totalPlaces = places.length;
+            const placesPerDay = Math.ceil(totalPlaces / (days - 1));
+
+            // Day 1
+            content += `
+                <div style="margin-bottom: 25px; padding-left: 15px; border-left: 2px dashed #ccc;">
+                    <h3 style="background:#000080; color:white; padding:5px 15px; display:inline-block; border-radius:20px; font-size: 1rem; margin-top: 0;">Day 1: Arrival & Check-in</h3>
+                    <p style="margin: 10px 0 0; color: #555;"><strong>06:00 AM</strong> - Depart from <strong>${sName}</strong> via ${selectedPackage.transport}.</p>
+                    <p style="margin: 5px 0; color: #555;">Enjoy the scenic journey. Check-in at <strong>${selectedPackage.hotel}</strong> upon arrival.</p>
+                     <p style="margin: 5px 0; color: #555;">Relax and acclimatize to the local weather.</p>
+                </div>
+            `;
+
+            // Subsequent Days
+            let placeIdx = 0;
+            for (let d = 2; d <= days; d++) {
+                content += `
+                    <div style="margin-bottom: 25px; padding-left: 15px; border-left: 2px dashed #ccc;">
+                        <h3 style="background:#000080; color:white; padding:5px 15px; display:inline-block; border-radius:20px; font-size: 1rem; margin-top: 0;">Day ${d}: Exploring Best of ${dName}</h3>
+                        <ul style="margin-top:15px; list-style-type: none; padding-left: 0;">
+                `;
+
+                let count = 0;
+                while (count < placesPerDay && placeIdx < totalPlaces) {
+                    const place = places[placeIdx];
+                    // Use fallback image if placeholder needed
+                    let thumb = place.img || catImages[place.type] || catImages["Market"];
+
+                    content += `
+                        <li style="margin-bottom: 15px; display: flex; gap: 15px; align-items: flex-start;">
+                            <img src="${thumb}" style="width: 80px; height: 60px; object-fit: cover; border-radius: 5px;" crossorigin="anonymous">
+                            <div>
+                                <strong style="color: #333; font-size: 1.05rem;">${place.name}</strong> 
+                                <span style="font-size: 0.8rem; background: #eee; padding: 2px 8px; border-radius: 10px; color: #666; margin-left: 5px;">${place.type}</span>
+                                <div style="font-size:0.9rem; color:#666; margin-top: 3px;">${place.desc}</div>
+                            </div>
+                        </li>`;
+                    placeIdx++;
+                    count++;
+                }
+
+                if (count === 0) {
+                    content += `<li style="color: #666; font-style: italic;">Leisure time / Shopping at local markets. Explore the local cuisine.</li>`;
+                }
+
+                content += `</ul></div>`;
+            }
+
+            // Footer
+            content += `
+                <div style="margin-top:50px; text-align:center; font-size:1.2rem; color:#ccc; border-top:1px solid #eee; padding-top:20px; font-weight: bold;">
+                   The Journey Begins with You.
+                </div>
+                <div style="text-align:center; font-size:0.8rem; color:#999; margin-top: 5px;">
+                    Generated by India Trip Planner
+                </div>
+            `;
+
+            element.innerHTML = content;
+
+            // Options for html2pdf
+            const opt = {
+                margin: 0.5,
+                filename: `Trip_${sName}_to_${dName}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Generate
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // ===================== REVIEWS & YOUTUBE DATA =====================
+
+        const ytKeywords = {
+            "Delhi": ["Delhi travel guide 2024", "Delhi must visit places", "Old Delhi street food tour"],
+            "Agra": ["Agra Taj Mahal visit guide", "Agra travel vlog", "Things to do in Agra"],
+            "Varanasi": ["Varanasi travel guide", "Varanasi Ganga aarti experience", "Varanasi spiritual tour"],
+            "Jaipur": ["Jaipur Pink City travel guide", "Jaipur Amber Fort tour", "Best places in Jaipur"],
+            "Udaipur": ["Udaipur travel guide", "Udaipur lake palace tour", "Udaipur romantic trip"],
+            "Manali": ["Manali travel guide", "Manali Rohtang Pass vlog", "Manali snowfall trip"],
+            "Ladakh (Leh)": ["Ladakh travel guide", "Leh Ladakh road trip", "Pangong Lake vlog"],
+            "Mumbai": ["Mumbai travel guide", "Mumbai street food tour", "Mumbai city tour vlog"],
+            "Pune": ["Pune travel guide", "Pune places to visit", "Sinhagad fort trek Pune"],
+            "Goa": ["Goa travel guide", "Goa beaches vlog 2024", "North Goa vs South Goa"],
+            "Bangalore": ["Bangalore travel guide", "Best places Bangalore", "Bangalore food tour"],
+            "Mysore": ["Mysore palace tour", "Mysore travel guide", "Mysore Dasara celebration"],
+            "Chennai": ["Chennai travel guide", "Chennai Marina Beach vlog", "Chennai food tour"],
+            "Vellore": ["Vellore fort travel guide", "Sripuram golden temple visit", "Vellore travel vlog"],
+            "Salem": ["Salem Yercaud travel guide", "Salem Tamil Nadu vlog", "Mettur dam visit"],
+            "Tirupur": ["Tirupur travel guide", "Avinashiappar temple tour", "Tirupur places to visit"],
+            "Madurai": ["Madurai Meenakshi temple tour", "Madurai travel guide", "Madurai food street"],
+            "Coimbatore": ["Coimbatore travel guide", "Adiyogi shiva statue visit", "Coimbatore best places"],
+            "Kerala (Kochi)": ["Kochi travel guide", "Kerala backwaters tour", "Fort Kochi heritage walk"],
+            "Hyderabad": ["Hyderabad travel guide", "Charminar Hyderabad tour", "Hyderabad biryani food vlog"],
+            "Kolkata": ["Kolkata travel guide", "Kolkata Victoria memorial tour", "Kolkata street food"]
+        };
+
+        const ytThumbs = {
+            "Delhi": ["https://images.unsplash.com/photo-1587474260584-136574528ed5?w=500", "https://images.unsplash.com/photo-1594910245455-d4c0628e4697?w=500", "https://images.unsplash.com/photo-1545231499-52d3c9043236?w=500"],
+            "Agra": ["https://images.unsplash.com/photo-1564507592333-c60657eea523?w=500", "https://images.unsplash.com/photo-1598324789736-4861f89564a0?w=500", "https://images.unsplash.com/photo-1548013146-72479768bada?w=500"],
+            "Varanasi": ["https://images.unsplash.com/photo-1561293863-35bdcd07ac98?w=500", "https://images.unsplash.com/photo-1548013146-72479768bada?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500"],
+            "Jaipur": ["https://images.unsplash.com/photo-1477587458883-47145ed94245?w=500", "https://images.unsplash.com/photo-1599661046289-e3189781280a?w=500", "https://images.unsplash.com/photo-1600609842388-3e4b09ec0ef0?w=500"],
+            "Udaipur": ["https://images.unsplash.com/photo-1595262334887-57354c46f059?w=500", "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Manali": ["https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=500", "https://images.unsplash.com/photo-1527838832700-5059252407fa?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Ladakh (Leh)": ["https://images.unsplash.com/photo-1563293863-7eb92eb96252?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Mumbai": ["https://images.unsplash.com/photo-1566552881560-0be862a7c445?w=500", "https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=500", "https://images.unsplash.com/photo-1570183181827-0cfd4665476a?w=500"],
+            "Pune": ["https://images.unsplash.com/photo-1605634691230-22c6bdd336b1?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Goa": ["https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=500", "https://images.unsplash.com/photo-1587974928442-77dc3207bc2e?w=500", "https://images.unsplash.com/photo-1544837586-9d6fa2277d5b?w=500"],
+            "Bangalore": ["https://images.unsplash.com/photo-1596020524945-3103328e3489?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=500"],
+            "Mysore": ["https://images.unsplash.com/photo-1590766940554-150247738b93?w=500", "https://images.unsplash.com/photo-1477587458883-47145ed94245?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Chennai": ["https://images.unsplash.com/photo-1582536836437-53c8dbb5f935?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=500"],
+            "Vellore": ["https://images.unsplash.com/photo-1590429408428-1b6330084347?w=500", "https://images.unsplash.com/photo-1591152062597-9e32488344dc?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Salem": ["https://images.unsplash.com/photo-1627885012582-7d88ca2982d6?w=500", "https://images.unsplash.com/photo-1579413242200-a4d656094b87?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500"],
+            "Tirupur": ["https://images.unsplash.com/photo-1591152062597-9e32488344dc?w=500", "https://images.unsplash.com/photo-1579413242200-a4d656094b87?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Madurai": ["https://images.unsplash.com/photo-1591152062597-9e32488344dc?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1548013146-72479768bada?w=500"],
+            "Coimbatore": ["https://images.unsplash.com/photo-1616857970894-06758652613d?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500"],
+            "Kerala (Kochi)": ["https://images.unsplash.com/photo-1596711586716-43b8be2f146a?w=500", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500", "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=500"],
+            "Hyderabad": ["https://images.unsplash.com/photo-1565440781745-c45479008544?w=500", "https://images.unsplash.com/photo-1590429408428-1b6330084347?w=500", "https://images.unsplash.com/photo-1548013146-72479768bada?w=500"],
+            "Kolkata": ["https://images.unsplash.com/photo-1558431382-27e303142255?w=500", "https://images.unsplash.com/photo-1550269395-5f532b2f63f2?w=500", "https://images.unsplash.com/photo-1591152062597-9e32488344dc?w=500"]
+        };
+
+        const ytDurations = ["12:34", "8:47", "15:20", "6:55", "10:02", "18:30"];
+
+        const ratingsByType = {
+            "Fort": { "score": 4.5, "count": 12480 }, "Temple": { "score": 4.6, "count": 9650 }, "Monument": { "score": 4.7, "count": 23100 },
+            "Beach": { "score": 4.4, "count": 18920 }, "Nature": { "score": 4.5, "count": 7340 }, "Lake": { "score": 4.3, "count": 5820 },
+            "Palace": { "score": 4.6, "count": 11230 }, "Garden": { "score": 4.2, "count": 6700 }, "Heritage": { "score": 4.4, "count": 8910 },
+            "Dam": { "score": 4.1, "count": 4200 }, "Promenade": { "score": 4.3, "count": 15600 }, "Caves": { "score": 4.4, "count": 9100 },
+            "Church": { "score": 4.5, "count": 7800 }, "Ghat": { "score": 4.6, "count": 13400 }, "Valley": { "score": 4.7, "count": 5500 },
+            "Bridge": { "score": 4.2, "count": 12900 }, "Tower": { "score": 4.5, "count": 11500 }, "Landmark": { "score": 4.3, "count": 6000 }
+        };
+
+        const reviewTemplates = [
+            "Absolutely breathtaking! A must-visit on any India trip. Highly recommend going early morning.",
+            "We were completely mesmerised. The architecture is stunning and the history is rich.",
+            "Great experience overall. The entry fee is very minimal for such a magical place.",
+            "One of the best places we visited this year. Clean, well-maintained, and very photogenic.",
+            "Visited with family — everyone loved it. The guides are knowledgeable and friendly.",
+            "Iconic landmark! Crowded on weekends so plan accordingly. Worth every minute.",
+            "The view from here is simply unreal. Photography enthusiasts will be in heaven.",
+            "Spiritual and serene. We felt a deep sense of peace during our visit."
+        ];
+
+        const reviewerNames = [
+            ["Ravi S.", "#FF6B6B"], ["Priya M.", "#4ECDC4"], ["Arjun K.", "#45B7D1"],
+            ["Sneha T.", "#96CEB4"], ["Vikram D.", "#f59e0b"], ["Anjali R.", "#DDA0DD"]
+        ];
+
+        function renderStars(score) {
+            const full = Math.floor(score);
+            const half = (score - full) >= 0.5 ? 1 : 0;
+            const empty = 5 - full - half;
+            return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+        }
+
+        function renderReviewsSection(destCityName) {
+            const revSection = document.getElementById('reviews-section');
+            revSection.classList.remove('hidden-section');
+            revSection.style.display = 'flex';
+
+            // === YOUTUBE CARDS ===
+            const ytContainer = document.getElementById('yt-cards-container');
+            ytContainer.innerHTML = '';
+            document.getElementById('yt-subtitle').innerText = 'Top YouTube travel guides for ' + destCityName;
+
+            const keywords = ytKeywords[destCityName] || [destCityName + ' travel guide', destCityName + ' places to visit', destCityName + ' vlog'];
+            const thumbs = ytThumbs[destCityName] || ['https://images.unsplash.com/photo-1548013146-72479768bada?w=500', 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500'];
+
+            keywords.forEach(function (kw, i) {
+                const ytUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(kw);
+                const dur = ytDurations[i % ytDurations.length];
+                const card = document.createElement('a');
+                card.className = 'yt-card';
+                card.href = ytUrl;
+                card.target = '_blank';
+                card.rel = 'noopener noreferrer';
+                card.innerHTML =
+                    '<div class="yt-thumb">' +
+                    '<img src="' + (thumbs[i] || thumbs[0]) + '" alt="' + kw + '" onerror="this.src=\'https://images.unsplash.com/photo-1548013146-72479768bada?w=500\'">' +
+                    '<div class="yt-play-icon">&#9654;</div>' +
+                    '<div class="yt-badge">' + dur + '</div>' +
+                    '</div>' +
+                    '<div class="yt-info">' +
+                    '<div class="yt-title">' + kw + '</div>' +
+                    '<div class="yt-meta">&#127909; YouTube &nbsp;&bull;&nbsp; Click to Search &amp; Watch</div>' +
+                    '</div>';
+                ytContainer.appendChild(card);
+            });
+
+            // === GOOGLE RATINGS CARDS ===
+            const reviewsGrid = document.getElementById('reviews-grid-container');
+            reviewsGrid.innerHTML = '';
+
+            const places = attractions[destCityName] || attractions['default'];
+
+            places.forEach(function (place, idx) {
+                const rData = ratingsByType[place.type] || { score: 4.3, count: 5000 };
+                const score = Math.min(5, Math.round((rData.score + (idx % 3) * 0.05) * 10) / 10);
+                const count = rData.count + idx * 137;
+
+                // Rating bar distribution
+                const pcts = [Math.max(40, 72 - idx * 3), 17, 7, 2, Math.max(1, 2 + idx)];
+
+                const rev = reviewerNames[idx % reviewerNames.length];
+                const review = reviewTemplates[idx % reviewTemplates.length];
+                const daysAgo = 3 + idx * 7;
+
+                const card = document.createElement('div');
+                card.className = 'review-card';
+                card.innerHTML =
+                    '<div class="review-card-header">' +
+                    '<div>' +
+                    '<div class="review-place-name">' + place.name + '</div>' +
+                    '<div class="review-place-type">' + place.type + ' &bull; ' + place.hours + '</div>' +
+                    '</div>' +
+                    '<div class="google-rating-badge">' +
+                    '<span class="score">' + score + '</span>' +
+                    '<span style="color:#f59e0b;font-size:1rem;">&#9733;</span>' +
+                    '<span class="g-logo">Google</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="stars-row">' +
+                    '<span class="stars">' + renderStars(score) + '</span>' +
+                    '<span class="review-count">' + count.toLocaleString() + ' reviews</span>' +
+                    '</div>' +
+                    '<div class="rating-bar-list">' +
+                    [5, 4, 3, 2, 1].map(function (star, si) {
+                        return '<div class="rating-bar-row">' +
+                            '<span>' + star + ' &#9733;</span>' +
+                            '<div class="bar-track"><div class="bar-fill" style="width:' + pcts[si] + '%"></div></div>' +
+                            '<span>' + pcts[si] + '%</span>' +
+                            '</div>';
+                    }).join('') +
+                    '</div>' +
+                    '<div class="user-review">' +
+                    '<div class="reviewer-row">' +
+                    '<div class="avatar" style="background:' + rev[1] + ';">' + rev[0].charAt(0) + '</div>' +
+                    '<div>' +
+                    '<div class="reviewer-name">' + rev[0] + '</div>' +
+                    '<div class="reviewer-date">' + daysAgo + ' days ago</div>' +
+                    '</div>' +
+                    '<span class="stars" style="margin-left:auto;font-size:0.85rem;">&#9733;&#9733;&#9733;&#9733;&#9733;</span>' +
+                    '</div>' +
+                    '<div class="review-text">&ldquo;' + review + '&rdquo;</div>' +
+                    '</div>' +
+                    '<a href="https://www.google.com/search?q=' + encodeURIComponent(place.name + ' ' + destCityName + ' reviews') + '" target="_blank" class="google-search-btn">&#128269; See all reviews on Google &rarr;</a>';
+
+                reviewsGrid.appendChild(card);
+            });
+
+            revSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ===================================================================
+        // ======================== ADMIN PANEL JS ===========================
+        // ===================================================================
+
+        const ADMIN_PASSWORD = 'admin123';
+
+        // --- Auth ---
+        function openAdminLogin() {
+            document.getElementById('admin-login-modal').classList.add('open');
+            document.getElementById('admin-pwd-input').value = '';
+            document.getElementById('admin-login-error').style.display = 'none';
+            setTimeout(() => document.getElementById('admin-pwd-input').focus(), 100);
+        }
+        function closeAdminLogin() {
+            document.getElementById('admin-login-modal').classList.remove('open');
+        }
+        function adminLogin() {
+            const pwd = document.getElementById('admin-pwd-input').value;
+            if (pwd === ADMIN_PASSWORD) {
+                closeAdminLogin();
+                document.getElementById('admin-panel').classList.add('open');
+                renderAdminDashboard();
+                renderDestTable();
+                renderTransportTable();
+                renderHotelTable();
+                populateAttrCityFilter();
+            } else {
+                const err = document.getElementById('admin-login-error');
+                err.style.display = 'block';
+                document.getElementById('admin-pwd-input').value = '';
+                document.getElementById('admin-pwd-input').focus();
+                setTimeout(() => err.style.display = 'none', 3000);
+            }
+        }
+        function adminLogout() {
+            document.getElementById('admin-panel').classList.remove('open');
+        }
+
+        // --- Tab Switching ---
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.admin-nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('admin-tab-' + tab).classList.add('active');
+            // Highlight sidebar item
+            document.querySelectorAll('.admin-nav-item').forEach(n => {
+                if (n.textContent.toLowerCase().includes(tab === 'dashboard' ? 'dashboard' :
+                    tab === 'destinations' ? 'destination' :
+                        tab === 'attractions' ? 'attraction' :
+                            tab === 'transport' ? 'transport' :
+                                tab === 'hotels' ? 'hotel' : 'trip log')) {
+                    n.classList.add('active');
+                }
+            });
+            if (tab === 'dashboard') renderAdminDashboard();
+            if (tab === 'destinations') renderDestTable();
+            if (tab === 'transport') renderTransportTable();
+            if (tab === 'hotels') renderHotelTable();
+            if (tab === 'logs') renderTripLogs();
+        }
+
+        // --- Inline form toggle ---
+        function toggleForm(formId) {
+            const f = document.getElementById(formId);
+            f.classList.toggle('open');
+        }
+
+        // ── Dashboard Stats ──
+        function renderAdminDashboard() {
+            let totalAttr = 0;
+            Object.values(attractions).forEach(arr => totalAttr += arr.length);
+            const logs = JSON.parse(localStorage.getItem('tripLogs') || '[]');
+            document.getElementById('stat-cities').textContent = cities.length;
+            document.getElementById('stat-attractions').textContent = totalAttr;
+            document.getElementById('stat-transport').textContent = Object.keys(rates.transport).length;
+            document.getElementById('stat-hotels').textContent = Object.keys(rates.hotel).length;
+            document.getElementById('stat-logs').textContent = logs.length;
+        }
+
+        // ── Destinations CRUD ──
+        function renderDestTable() {
+            const tbody = document.getElementById('dest-tbody');
+            tbody.innerHTML = '';
+            cities.forEach((city, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td><b>${city.name}</b></td>
+                    <td>${city.state}</td>
+                    <td><span class="admin-badge">${city.type || '-'}</span></td>
+                    <td style="font-size:0.8rem;color:#888;">${city.lat.toFixed(4)}, ${city.lng.toFixed(4)}</td>
+                    <td><button class="admin-action-btn btn-del" onclick="adminDeleteCity(${i})">🗑️ Delete</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        function adminAddCity() {
+            const name = document.getElementById('f-city-name').value.trim();
+            const state = document.getElementById('f-city-state').value.trim();
+            const lat = parseFloat(document.getElementById('f-city-lat').value);
+            const lng = parseFloat(document.getElementById('f-city-lng').value);
+            const type = document.getElementById('f-city-type').value.trim();
+            if (!name || !state || isNaN(lat) || isNaN(lng)) {
+                alert('Please fill in City Name, State, Latitude and Longitude.');
+                return;
+            }
+            cities.push({ name, state, lat, lng, type: type || 'City' });
+            // Clear form
+            ['f-city-name', 'f-city-state', 'f-city-lat', 'f-city-lng', 'f-city-type'].forEach(id => document.getElementById(id).value = '');
+            toggleForm('dest-form');
+            renderDestTable();
+            populateStates(); // refresh main wizard dropdowns
+            renderAdminDashboard();
+            alert(`✅ "${name}" added! It will now appear in the planner dropdowns.`);
+        }
+        function adminDeleteCity(index) {
+            if (!confirm(`Delete "${cities[index].name}"? This cannot be undone.`)) return;
+            cities.splice(index, 1);
+            renderDestTable();
+            populateStates();
+            renderAdminDashboard();
+        }
+
+        // ── Attractions CRUD ──
+        function populateAttrCityFilter() {
+            const sel = document.getElementById('attr-city-filter');
+            sel.innerHTML = '<option value="">-- Choose a City --</option>';
+            Object.keys(attractions).filter(k => k !== 'default').sort().forEach(cityName => {
+                sel.add(new Option(cityName, cityName));
+            });
+        }
+        function renderAttrAdmin() {
+            const city = document.getElementById('attr-city-filter').value;
+            const tbody = document.getElementById('attr-tbody');
+            tbody.innerHTML = '';
+            if (!city) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#bbb;padding:30px;">Select a city to see its attractions</td></tr>';
+                return;
+            }
+            const places = attractions[city] || [];
+            if (places.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#bbb;padding:30px;">No attractions yet for this city.</td></tr>';
+                return;
+            }
+            places.forEach((p, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td><b>${p.name}</b></td>
+                    <td><span class="admin-badge">${p.type || '-'}</span></td>
+                    <td style="font-size:0.82rem;">${p.hours || '-'}</td>
+                    <td>${p.fee || '-'}</td>
+                    <td><button class="admin-action-btn btn-del" onclick="adminDeleteAttraction('${city}', ${i})">🗑️</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        function adminAddAttraction() {
+            const city = document.getElementById('attr-city-filter').value;
+            if (!city) { alert('Please select a city first from the dropdown above.'); return; }
+            const name = document.getElementById('f-attr-name').value.trim();
+            const type = document.getElementById('f-attr-type').value.trim();
+            const hours = document.getElementById('f-attr-hours').value.trim();
+            const fee = document.getElementById('f-attr-fee').value.trim();
+            const lat = parseFloat(document.getElementById('f-attr-lat').value) || null;
+            const lng = parseFloat(document.getElementById('f-attr-lng').value) || null;
+            const img = document.getElementById('f-attr-img').value.trim();
+            const desc = document.getElementById('f-attr-desc').value.trim();
+            if (!name) { alert('Attraction name is required.'); return; }
+            if (!attractions[city]) attractions[city] = [];
+            attractions[city].push({ name, type: type || 'Landmark', hours: hours || '9:00 AM - 5:00 PM', fee: fee || 'Free', lat, lng, img: img || '', desc: desc || '' });
+            ['f-attr-name', 'f-attr-type', 'f-attr-hours', 'f-attr-fee', 'f-attr-lat', 'f-attr-lng', 'f-attr-img', 'f-attr-desc'].forEach(id => document.getElementById(id).value = '');
+            toggleForm('attr-form');
+            renderAttrAdmin();
+            renderAdminDashboard();
+        }
+        function adminDeleteAttraction(city, index) {
+            if (!confirm(`Delete "${attractions[city][index].name}"?`)) return;
+            attractions[city].splice(index, 1);
+            renderAttrAdmin();
+            renderAdminDashboard();
+        }
+
+        // ── Transport Rates ──
+        function renderTransportTable() {
+            const tbody = document.getElementById('transport-tbody');
+            tbody.innerHTML = '';
+            Object.entries(rates.transport).forEach(([mode, data]) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>${mode}</b></td>
+                    <td><span class="admin-badge">${data.type}</span></td>
+                    <td><input class="rate-input" id="tr-rate-${mode.replace(/\s/g, '_')}" type="number" value="${data.rate}" step="0.5"></td>
+                    <td><input class="rate-input" id="tr-speed-${mode.replace(/\s/g, '_')}" type="number" value="${data.speed}" step="5"></td>
+                    <td><button class="btn-rate-save" onclick="saveTransportRate('${mode}')">💾 Save</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        function saveTransportRate(mode) {
+            const key = mode.replace(/\s/g, '_');
+            const newRate = parseFloat(document.getElementById('tr-rate-' + key).value);
+            const newSpeed = parseFloat(document.getElementById('tr-speed-' + key).value);
+            if (isNaN(newRate) || isNaN(newSpeed) || newRate <= 0 || newSpeed <= 0) {
+                alert('Please enter valid positive numbers.'); return;
+            }
+            rates.transport[mode].rate = newRate;
+            rates.transport[mode].speed = newSpeed;
+            alert(`✅ ${mode} rates updated!`);
+        }
+
+        // ── Hotel Rates ──
+        function renderHotelTable() {
+            const tbody = document.getElementById('hotel-tbody');
+            tbody.innerHTML = '';
+            Object.entries(rates.hotel).forEach(([tier, rate]) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>${tier}</b></td>
+                    <td><input class="rate-input" id="hr-${tier.replace(/\s/g, '_')}" type="number" value="${rate}" step="100" style="width:120px;"></td>
+                    <td><button class="btn-rate-save" onclick="saveHotelRate('${tier}')">💾 Save</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        function saveHotelRate(tier) {
+            const key = tier.replace(/\s/g, '_');
+            const newRate = parseFloat(document.getElementById('hr-' + key).value);
+            if (isNaN(newRate) || newRate <= 0) { alert('Please enter a valid positive rate.'); return; }
+            rates.hotel[tier] = newRate;
+            alert(`✅ ${tier} rate updated to ₹${newRate.toLocaleString()}/night!`);
+        }
+
+        // ── Trip Logs ──
+        function logTrip(tripData) {
+            const logs = JSON.parse(localStorage.getItem('tripLogs') || '[]');
+            logs.unshift(tripData); // newest first
+            localStorage.setItem('tripLogs', JSON.stringify(logs.slice(0, 100))); // keep last 100
+        }
+        function renderTripLogs() {
+            const container = document.getElementById('trip-logs-container');
+            const logs = JSON.parse(localStorage.getItem('tripLogs') || '[]');
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="no-logs-msg"><span>📋</span>No trips planned yet. Go plan a trip first!</div>';
+                return;
+            }
+            container.innerHTML = logs.map((log, i) => `
+                <div class="log-card">
+                    <div>
+                        <div class="log-route">✈️ ${log.source} → ${log.destination}</div>
+                        <div class="log-meta">${log.days} days • ${log.travelers} traveler${log.travelers > 1 ? 's' : ''} • ${log.dist} km</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="log-cost">₹${log.budget.toLocaleString()} budget</div>
+                        <div class="log-date">${new Date(log.timestamp).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                    </div>
+                </div>
+            `).join('');
+            renderAdminDashboard(); // update stat badge
+        }
+        function clearTripLogs() {
+            if (!confirm('Clear all trip logs? This cannot be undone.')) return;
+            localStorage.removeItem('tripLogs');
+            renderTripLogs();
+        }
+
+    </script>
+</body>
+
+</html>
